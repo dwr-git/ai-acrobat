@@ -60,6 +60,9 @@ jobs:
           git clone -q https://github.com/storytold/craft-i18n "$RUNNER_TEMP/craft-i18n"
           git -C "$RUNNER_TEMP/craft-i18n" checkout -q "$(tr -d ' \n' < studio/I18N_REV)"
 
+      - name: Номер сборки в описании
+        run: sed -i "0,/^## Сборка [0-9]* —/s//## Сборка ${AI_ACROBAT_BUILD} —/" studio/CHANGES.ru.md
+
       - name: Собрать сайт
         run: |
           export CRAFT_I18N_DIR="$RUNNER_TEMP/craft-i18n" CRAFT_I18N_REQUIRED=1
