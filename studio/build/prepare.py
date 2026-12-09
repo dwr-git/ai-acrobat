@@ -53,6 +53,9 @@ U = 'crates/ui-egui/src/'
 edit(U + 'i18n.rs', 'Lang::from_code(pref).unwrap_or_else(system_lang)', 'Lang::from_code(pref).or_else(|| Lang::from_code("ru")).unwrap_or_else(system_lang)',
      'русский по умолчанию')
 
+# 1a. Интерфейс для страницы (window.pdfcraft), по которому работает помощник, — всегда, а не только с ?control в адресе.
+edit('apps/pdfcraft-web/src/main.rs', 'if query_param("control").is_some() {', 'if true {', 'интерфейс для страницы включён')
+
 # 2. Знаки ArtCraft исходного проекта — товарные знаки; изменённым версиям их лицензия велит их убрать.
 #    В репозитории их нет; на их месте при сборке — наш знак (studio/web/mark.svg).
 brand = ROOT / 'docs/brand'
