@@ -99,7 +99,12 @@ for f in (cat, cat.with_name('common.tsv')):
         if line.startswith('#') or line.count('\t') < 2:
             continue
         ctx, src, tr = line.split('\t', 2)
-        if UPSTREAM_NAME in tr:
+        if 'Discord' in src and ctx == '':
+            # Ссылка на сообщество исходного проекта у нас ведёт на главную страницу со всеми приложениями.
+            tr = 'Все\\nприложения' if '\\n' in src else 'Все приложения'
+            lines[i] = '\t'.join([ctx, src, tr])
+            changed += 1
+        elif UPSTREAM_NAME in tr:
             lines[i] = '\t'.join([ctx, src, tr.replace(UPSTREAM_NAME, NAME)])
             changed += 1
     if f == cat:

@@ -72,7 +72,7 @@
     c.addEventListener('pdfcraft:failed', (e) => { try { toast((e.detail && e.detail.error) || 'Не удалось открыть файл', true); } catch { /* панель ещё не готова */ } });
     window.aiacrobat = {
       request: (method, params) => g.request(method, params ?? {}),
-      screenshot: () => (typeof g.screenshot === 'function' ? g.screenshot({}) : g.request('ui.screenshot', { inline: true })),
+      screenshot: async () => { try { return await g.screenshot(); } catch { return g.request('ui.screenshot', {}); } },
       open: async (name, bytes) => { c.dispatchEvent(new CustomEvent('pdfcraft:open', { detail: { name, bytes } })); },
       takesSaves: true,
     };
@@ -209,7 +209,7 @@
     if (!PC.ready()) return null;
     try {
       const r = await withTimeout(PC.call('ui.screenshot'), 9000, 'снимок');
-      const b64 = r && (r.png_base64 || r.png || r.data);
+      const b64 = r && (r.png_base64 || r.png || r.data || r.base64);
       if (typeof b64 === 'string' && b64.length > 100) return await downscale('data:image/png;base64,' + b64);
     } catch { /* ниже */ }
     return null;
