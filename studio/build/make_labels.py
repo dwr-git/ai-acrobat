@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Russian names for the assistant's command search.
 
-Reads AI PDF's Russian interface catalog (crates/ui-egui/src/i18n/ru.tsv) and writes studio/ru-labels.json:
+Reads the Russian interface catalogs AI PDF is built with (`$CRAFT_I18N_DIR/locales/ru/common.tsv`
+and `pdfcraft.tsv`, after studio/build/i18n.sh renamed the app) and writes studio/ru-labels.json:
 
     {"text": {"Line Spacing": "Междустрочный интервал", ...}, "id": {"para.single": "…", ...}}
 
@@ -21,11 +22,12 @@ def unescape(s: str) -> str:
 
 
 def main() -> int:
-    root = Path(__file__).resolve().parents[2]
+    i18n = Path(os.environ.get("CRAFT_I18N_DIR", "")) / "locales" / "ru"
     dst = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("ru-labels.json")
     text: dict[str, str] = {}
     ids: dict[str, str] = {}
-    for path in [root / "crates/ui-egui/src/i18n/ru.tsv"]:
+    for name in ("common.tsv", "pdfcraft.tsv"):
+        path = i18n / name
         if not path.is_file():
             print(f"warning: {path} not found; command names stay English", file=sys.stderr)
             continue

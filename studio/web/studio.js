@@ -37,7 +37,48 @@
   const CONFIRM = /^(page\.(delete|cut|replace)|protect\.remove|redact\.apply|redact\.sanitize|protect\.remove_hidden|comment\.flatten|form\.(flatten|clear)|edit\.(watermark|header_footer|background)\.remove)/i;
 
   // ------------------------------------------------------------------ мост к редактору
-  const VC = () => window.aiacrobat;
+  // Свежий редактор сам даёт странице window.pdfcraft (команды, как у настольного канала управления) и режим
+  // «хозяина» (data-host="page" на холсте): файлы открываются и сохраняются событиями pdfcraft:* на холсте.
+  // Здесь из них собирается прежний window.aiacrobat, которым пользуется остальная панель.
+  const HOME_MARK = 'https://studio.invalid/home';
+  const nativeOpen = window.open.bind(window);
+  window.open = function (url, ...rest) {
+    const u = String(url || '');
+    if (u.startsWith(HOME_MARK)) { location.href = (window.STUDIO_CONFIG && window.STUDIO_CONFIG.homeUrl) || '../'; return null; }
+    if (/^(https?:)?\/\//i.test(u) && !u.startsWith(location.origin)) return null;
+    return nativeOpen(url, ...rest);
+  };
+  const CANVAS = () => document.getElementById('pdfcraft');
+  function bridge() {
+    const g = window.pdfcraft, c = CANVAS();
+    if (window.aiacrobat || !g || typeof g.request !== 'function' || !c) return window.aiacrobat;
+    c.addEventListener('pdfcraft:save', (e) => {
+      const d = e.detail || {};
+      const bytes = d.bytes instanceof Uint8Array ? d.bytes.slice() : (d.bytes ? new Uint8Array(d.bytes) : null);
+      if (!bytes) return;
+      const name = String(d.name || 'file');
+      // Документ — в «Мои файлы»; экспорт (PDF, картинки и другое) — на компьютер.
+      if (d.export || !/\.(pdf)$/i.test(name)) {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([bytes]));
+        a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+        return;
+      }
+      window.dispatchEvent(new CustomEvent('aiacrobat:save', { detail: { name, saveAs: !!d.saveAs, bytes } }));
+    });
+    c.addEventListener('pdfcraft:dirty', (e) => window.dispatchEvent(new CustomEvent('aiacrobat:dirty', { detail: { dirty: !!(e.detail && e.detail.dirty) } })));
+    c.addEventListener('pdfcraft:failed', (e) => { try { toast((e.detail && e.detail.error) || 'Не удалось открыть файл', true); } catch { /* панель ещё не готова */ } });
+    window.aiacrobat = {
+      request: (method, params) => g.request(method, params ?? {}),
+      screenshot: () => (typeof g.screenshot === 'function' ? g.screenshot({}) : g.request('ui.screenshot', { inline: true })),
+      open: async (name, bytes) => { c.dispatchEvent(new CustomEvent('pdfcraft:open', { detail: { name, bytes } })); },
+      takesSaves: true,
+    };
+    return window.aiacrobat;
+  }
+  const VC = () => window.aiacrobat || bridge();
   const PC = {
     ready: () => !!(VC() && typeof VC().request === 'function'),
     async call(method, params) {
@@ -946,7 +987,7 @@
   }
   window.addEventListener('dragover', (e) => {
     if (!isFileDrag(e)) return;
-    const canvas = document.getElementById('pdfcraft_canvas');
+    const canvas = document.getElementById('pdfcraft');
     if (canvas && e.target === canvas) return;
     e.preventDefault();
     showDrop(true);
@@ -954,7 +995,7 @@
   window.addEventListener('drop', async (e) => {
     showDrop(false);
     if (!isFileDrag(e)) return;
-    const canvas = document.getElementById('pdfcraft_canvas');
+    const canvas = document.getElementById('pdfcraft');
     if (canvas && e.target === canvas) return;
     e.preventDefault();
     const files = [...e.dataTransfer.files].filter((f) => /\.pdf$/i.test(f.name) || f.type === 'application/pdf');
@@ -1477,7 +1518,7 @@
     }
   }
   window.addEventListener('aiacrobat:ai', (e) => {
-    const c = document.getElementById('pdfcraft_canvas');
+    const c = document.getElementById('pdfcraft');
     const r = c ? c.getBoundingClientRect() : { left: 0, top: 0 };
     const d = e.detail || {};
     aiOpen(r.left + (Number(d.x) || 0), r.top + (Number(d.y) || 0), d.text || '');
@@ -1519,7 +1560,8 @@
   async function setTheme(themeId) {
     store.set('theme', themeId);
     applyPanelTheme(themeId);
-    if (PC.ready()) await VC().setTheme(themeId).catch(() => {});
+    // Фирменная: панель и рамка страницы в цветах Dewiar, сам редактор — тёмный.
+    if (PC.ready()) await PC.set('theme', themeId === 'brand' || /dark/i.test(themeId) ? 'dark' : 'light').catch(() => {});
   }
   // Тема, которая сейчас на экране, как бы её ни выбрали: меню «Вид › Тема», настройки, список в панели.
   async function watchTheme() {

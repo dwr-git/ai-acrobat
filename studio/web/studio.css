@@ -112,10 +112,10 @@ html.studio-brand, html.studio-brand body, #studio-root[data-theme="brand"] .st-
 
 
 /* Редактор уступает место панели: eframe подстраивается под размер canvas. */
-body.studio-open #pdfcraft_canvas { width: calc(100% - var(--st-w)) !important; }
+body.studio-open #pdfcraft { width: calc(100% - var(--st-w)) !important; }
 @media (max-width: 760px) {
   :root { --st-w: 100vw; }
-  body.studio-open #pdfcraft_canvas { width: 100% !important; }
+  body.studio-open #pdfcraft { width: 100% !important; }
 }
 
 #studio-root, #studio-root * { box-sizing: border-box; }

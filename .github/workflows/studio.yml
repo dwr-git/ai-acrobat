@@ -55,8 +55,15 @@ jobs:
       - name: Проверить JavaScript панели
         run: for f in studio/web/*.js; do node --check "$f"; done
 
+      - name: Переводы интерфейса (storytold/craft-i18n, ревизия из studio/I18N_REV)
+        run: |
+          git clone -q https://github.com/storytold/craft-i18n "$RUNNER_TEMP/craft-i18n"
+          git -C "$RUNNER_TEMP/craft-i18n" checkout -q "$(tr -d ' \n' < studio/I18N_REV)"
+
       - name: Собрать сайт
-        run: studio/build/package.sh
+        run: |
+          export CRAFT_I18N_DIR="$RUNNER_TEMP/craft-i18n" CRAFT_I18N_REQUIRED=1
+          studio/build/package.sh
 
       - name: Сохранить zip в Artifacts
         uses: actions/upload-artifact@v4

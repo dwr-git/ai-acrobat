@@ -18,6 +18,7 @@ HERE="$ROOT/packaging/web"
 
 if [[ "${1:-}" != "--skip-build" ]]; then
   command -v trunk >/dev/null || { echo "error: trunk not found (cargo install trunk --locked)" >&2; exit 1; }
+  python3 "$ROOT/studio/build/prepare.py"
   (cd "$ROOT/apps/pdfcraft-web" && trunk build --release)
   (cd "$ROOT/apps/pdfcraft-web-boot" && trunk build --release)
 fi
@@ -61,6 +62,21 @@ if [[ -d "$APP/fonts" ]]; then cp -R "$APP/fonts" "$WORK/$NAME/"; fi
 # The fixed name stays too, for a page from before (its boot module imports that).
 GLUE_NAME="ai-acrobat-${STEM#pdfcraft-web-}.js"
 cp "$GLUE" "$WORK/$NAME/app/$GLUE_NAME"
+# JavaScript the glue imports by relative path (wasm-bindgen snippets: eframe's text input helper).
+if [ -d "$APP/snippets" ]; then cp -R "$APP/snippets" "$WORK/$NAME/app/"; fi
+# The OCR worker Trunk builds beside the app: the app starts it by its loader's name next to the page.
+for f in "$APP"/pdfcraft-ocr-worker*; do [ -f "$f" ] && cp "$f" "$WORK/$NAME/"; done
+# The app finds the worker by a <meta> its build writes into the app's page (cargo xtask web-worker-link): ours gets it too.
+OCR_META="$(grep -o '<meta name="pdfcraft-ocr-worker"[^>]*>' "$APP/index.html" | head -n 1 || true)"
+if [ -n "$OCR_META" ]; then
+  python3 - "$WORK/$NAME/index.html" "$OCR_META" <<'PY'
+import sys
+path, meta = sys.argv[1], sys.argv[2]
+html = open(path, encoding="utf-8").read()
+if meta not in html:
+    open(path, "w", encoding="utf-8").write(html.replace("</head>", "  " + meta + "\n</head>", 1))
+PY
+fi
 cp "$GLUE" "$WORK/$NAME/app/ai-acrobat.js"
 # The parts keep the content hash, so they can be cached forever. Their extension is one no server
 # knows: a server that recognised gzip might decode or label it, and the page inflates the parts.
