@@ -40,6 +40,7 @@ PART_BYTES="${AI_ACROBAT_WEB_PART_BYTES:-20971520}" # 20 MiB
 WASM=""
 for wasm in "$APP"/*_bg.wasm; do
   [[ -f "$wasm" ]] || continue
+  case "$(basename "$wasm")" in *worker*) continue ;; esac # a worker built beside the app is not the app
   [[ -z "$WASM" ]] || { echo "error: more than one .wasm in $APP; remove it and run without --skip-build" >&2; exit 1; }
   WASM="$wasm"
 done
