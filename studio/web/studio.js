@@ -205,14 +205,28 @@
       img.src = src;
     });
   }
+  // Снимок экрана: сначала собственный снимок редактора; если он не отвечает (в браузере так бывает) — кадр холста,
+  // взятый сразу после перерисовки.
+  let nativeShot = true;
+  async function canvasShot() {
+    const c = document.getElementById('pdfcraft');
+    if (!c) return null;
+    const url = await new Promise((resolve) => {
+      PC.call('ui.state').catch(() => {}); // будит редактор: он рисует кадр
+      requestAnimationFrame(() => { try { resolve(c.toDataURL('image/png')); } catch { resolve(''); } });
+    });
+    return url && url.length > 2000 ? downscale(url) : null;
+  }
   async function screenshot() {
     if (!PC.ready()) return null;
-    try {
-      const r = await withTimeout(PC.call('ui.screenshot'), 9000, 'снимок');
-      const b64 = r && (r.png_base64 || r.png || r.data || r.base64);
-      if (typeof b64 === 'string' && b64.length > 100) return await downscale('data:image/png;base64,' + b64);
-    } catch { /* ниже */ }
-    return null;
+    if (nativeShot) {
+      try {
+        const r = await withTimeout(PC.call('ui.screenshot'), 5000, 'снимок');
+        const b64 = r && (r.png_base64 || r.png || r.data || r.base64);
+        if (typeof b64 === 'string' && b64.length > 100) return await downscale('data:image/png;base64,' + b64);
+      } catch { nativeShot = false; }
+    }
+    try { return await canvasShot(); } catch { return null; }
   }
 
   // ------------------------------------------------------------------ интерфейс
