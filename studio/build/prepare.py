@@ -56,6 +56,44 @@ edit(U + 'i18n.rs', 'Lang::from_code(pref).unwrap_or_else(system_lang)', 'Lang::
 # 1a. Интерфейс для страницы (window.pdfcraft), по которому работает помощник, — всегда, а не только с ?control в адресе.
 edit('apps/pdfcraft-web/src/main.rs', 'if query_param("control").is_some() {', 'if true {', 'интерфейс для страницы включён')
 
+# 1b. Текст страниц открытого документа для помощника: метод ui.text {from?, to?, max_chars?}.
+edit(U + 'control/requests.rs', '        "ui.commands" => Ok(app.commands()),\n', '        "ui.commands" => Ok(app.commands()),\n        "ui.text" => app.page_text(p),\n', 'текст страниц для помощника: метод')
+edit(U + 'control/host.rs', '    pub(crate) fn state(&self, ctx: &egui::Context) -> Value {\n', '''    /// AI PDF: the reading-order text of the active document's pages `from`..=`to` (1-based; default the current
+    /// page), at most 30 pages and `max_chars` characters. Pages without a text layer (scans) come back empty.
+    pub(crate) fn page_text(&self, p: &Value) -> Result<Value, String> {
+        const MAX_PAGES: usize = 30;
+        let view = self.active.and_then(|i| self.views.get(i)).ok_or("no document is open")?;
+        let doc = self.session.get(view.id).ok_or("no document is open")?;
+        let count = doc.info.pages.len();
+        if count == 0 {
+            return Ok(json!({ "name": doc.name, "pages": 0, "text": [] }));
+        }
+        let number = |k: &str| p.get(k).and_then(Value::as_u64).map(|n| usize::try_from(n).unwrap_or(usize::MAX));
+        let from = number("from").unwrap_or(view.current.saturating_add(1)).clamp(1, count);
+        let last = number("to").unwrap_or(from).clamp(from, count);
+        let to = last.min(from.saturating_add(MAX_PAGES - 1));
+        let max_chars = number("max_chars").unwrap_or(40_000).clamp(100, 200_000);
+        let mut exporter = pdfcraft_engine::export::Exporter::new(doc);
+        let (mut used, mut truncated, mut pages) = (0_usize, false, Vec::new());
+        for page in from..=to {
+            let mut text = exporter.text(page - 1).unwrap_or_default().trim_end().to_string();
+            let room = max_chars.saturating_sub(used);
+            if text.chars().count() > room {
+                text = text.chars().take(room).collect();
+                truncated = true;
+            }
+            used += text.chars().count();
+            pages.push(json!({ "page": page, "text": text }));
+            if truncated {
+                break;
+            }
+        }
+        Ok(json!({ "name": doc.name, "pages": count, "from": from, "to": to, "text": pages, "truncated": truncated || to < last }))
+    }
+
+    pub(crate) fn state(&self, ctx: &egui::Context) -> Value {
+''', 'текст страниц для помощника')
+
 # 2. Знаки ArtCraft исходного проекта — товарные знаки; изменённым версиям их лицензия велит их убрать.
 #    В репозитории их нет; на их месте при сборке — наш знак (studio/web/mark.svg).
 brand = ROOT / 'docs/brand'
