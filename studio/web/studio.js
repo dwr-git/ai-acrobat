@@ -1723,6 +1723,8 @@
     // Ждём, пока WebAssembly загрузится и поставит window.aiacrobat.
     while (!PC.ready()) await sleep(200);
     await sleep(300);
+    // Редактор уже рисует: надпись «Загрузка…» поверх страницы больше не нужна (сам он её не убирает).
+    document.getElementById('pdfcraft_loading')?.remove();
     root.classList.add('ready');
     // Первый запуск — фирменная тема; дальше редактор сам помнит выбранную.
     const saved = store.get('theme', '');

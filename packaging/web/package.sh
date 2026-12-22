@@ -18,13 +18,9 @@ HERE="$ROOT/packaging/web"
 
 if [[ "${1:-}" != "--skip-build" ]]; then
   command -v trunk >/dev/null || { echo "error: trunk not found (cargo install trunk --locked)" >&2; exit 1; }
-<<<<<<< /tmp/m_o
   python3 "$ROOT/studio/build/prepare.py"
-  (cd "$ROOT/apps/pdfcraft-web" && trunk build --release)
-  (cd "$ROOT/apps/pdfcraft-web-boot" && trunk build --release)
-=======
   (cd "$ROOT/apps/pdfcraft-web" && CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 trunk build --release)
->>>>>>> /tmp/m_t
+  (cd "$ROOT/apps/pdfcraft-web-boot" && trunk build --release)
 fi
 
 APP="$ROOT/dist/web"       # the app: index.html, wasm-bindgen glue, one .wasm

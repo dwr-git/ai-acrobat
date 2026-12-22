@@ -67,6 +67,14 @@ done.append('+ наш знак вместо знаков ArtCraft')
 # 2a. Наружу программа не ссылается: ссылка на сообщество ведёт на «Все приложения».
 edit('crates/engine/src/links.rs', 'pub const DISCORD: &str = "https://discord.gg/artcraft";', f'pub const DISCORD: &str = "{HOME_MARK}";', 'ссылка DISCORD')
 
+for _c, _u in (('WEBSITE', 'https://getartcraft.com'), ('APP_PAGE', 'https://getartcraft.com/apps/pdfcraft')):
+    edit('crates/engine/src/links.rs', f'pub const {_c}: &str = "{_u}";', f'pub const {_c}: &str = "{HOME_MARK}";', f'ссылка {_c}')
+# В шапке вместо Discord — «Все приложения»; на стартовой странице нет карточки чужого сообщества; ссылка в «О программе» одна.
+edit(U + 'chrome.rs', '                    .label("Discord")\n                    .icon(IconId::new("messages-square"))\n                    .tooltip(tl!("Join the ArtCraft Discord"))',
+     '                    .label("Все приложения")\n                    .icon(IconId::new("grid"))\n                    .tooltip("Вернуться на главную страницу со всеми приложениями")', 'кнопка «Все приложения»')
+edit(U + 'home.rs', 'let community_card = !app.community_card_closed && !app.embedded;', 'let community_card = false && !app.community_card_closed && !app.embedded;', 'стартовая страница без карточки сообщества')
+edit(U + 'dialogs/about.rs', '        pdfcraft_engine::links::LINKS\n            .iter()\n            .enumerate()\n', '        pdfcraft_engine::links::LINKS\n            .iter()\n            .enumerate()\n            .filter(|(i, l)| *i == 0 || l.command == "help.github")\n', 'ссылки в «О программе»')
+
 # 3. Значок и название программы (id, папки настроек и ключи не трогаем).
 edit(U + 'lib.rs', '../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.pdfcraft.png', '../../../studio/web/apple-touch-icon.png', 'значок программы')
 edit(U + 'menus.rs', 'pub(crate) const APP_NAME: &str = "PdfCraft";', f'pub(crate) const APP_NAME: &str = "{NAME}";', 'название: menus.rs')
