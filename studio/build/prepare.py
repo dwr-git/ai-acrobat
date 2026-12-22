@@ -69,7 +69,7 @@ edit(U + 'control/host.rs', '    pub(crate) fn state(&self, ctx: &egui::Context)
             return Ok(json!({ "name": doc.name, "pages": 0, "text": [] }));
         }
         let number = |k: &str| p.get(k).and_then(Value::as_u64).map(|n| usize::try_from(n).unwrap_or(usize::MAX));
-        let from = number("from").unwrap_or(view.current.saturating_add(1)).clamp(1, count);
+        let from = number("from").unwrap_or(view.current().saturating_add(1)).clamp(1, count);
         let last = number("to").unwrap_or(from).clamp(from, count);
         let to = last.min(from.saturating_add(MAX_PAGES - 1));
         let max_chars = number("max_chars").unwrap_or(40_000).clamp(100, 200_000);
