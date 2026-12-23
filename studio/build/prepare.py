@@ -201,7 +201,7 @@ def brand_tokens(path, keep=(), **kinds):
     lost = [f for f in list(how) + list(keep) if f not in fields]
     if lost or len(fields) < 15:
         stop(path, 'фирменная тема: цвета', f'нет полей: {lost}, всего {len(fields)}')
-    fixed = {'solid': 'crate::dwr_theme::VIOLET', 'hover': 'crate::dwr_theme::VIOLET_HOVER', 'white': 'Color32::WHITE'}
+    fixed = {'solid': 'crate::dwr_theme::VIOLET', 'hover': 'crate::dwr_theme::VIOLET_HOVER', 'white': 'Color32::WHITE', 'ink': 'Color32::from_rgb(0x12, 0x12, 0x34)'}
     rows = ''.join(f'            {f}: ' + (fixed.get(how.get(f)) or f'crate::dwr_theme::{how.get(f, "auto")}(self.{f})') + ',\n' for f in fields if f not in keep)
     (ROOT / path).write_text(s + f"""
 impl Tokens {{

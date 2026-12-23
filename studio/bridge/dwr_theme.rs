@@ -160,8 +160,11 @@ fn solid(c: Color32) -> Rgba {
 
 fn token(token: ColorToken, c: Rgba) -> Rgba {
     match token {
-        ColorToken::AccentSolid | ColorToken::AccentStrong => solid(VIOLET),
-        ColorToken::TextOnAccent | ColorToken::TextOnStrong => solid(Color32::WHITE),
+        // Этим цветом написаны и мелкие ссылки на карточках, поэтому он светлее, а текст на нём — тёмный.
+        ColorToken::AccentSolid => Rgba([0x92, 0x94, 0xF8, 0xFF]),
+        ColorToken::TextOnAccent => Rgba([0x12, 0x12, 0x34, 0xFF]),
+        ColorToken::AccentStrong => solid(VIOLET),
+        ColorToken::TextOnStrong => solid(Color32::WHITE),
         ColorToken::AccentText | ColorToken::AccentBorder => on_rgba(c, accent),
         ColorToken::AccentSoft | ColorToken::StateSelected => on_rgba(c, soft),
         _ => on_rgba(c, auto),
