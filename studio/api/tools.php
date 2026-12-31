@@ -65,6 +65,28 @@ function studio_act_tools(): array
         [
             'type' => 'function',
             'function' => [
+                'name' => 'erase',
+                'description' => 'Стереть со страницы строку, абзац, подпись, печать или картинку так, будто их не было: место закрашивается цветом бумаги, '
+                    . 'содержимое удаляется. Работает и на сканах. В обычном PDF достаточно text — точной фразы из read_pages. В скане — boxes: '
+                    . 'go_to_page, look_at_screen и прямоугольники по этому снимку.',
+                'parameters' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'text' => ['type' => 'string', 'description' => 'Точная фраза из текста документа (сотрётся везде, где встретится)'],
+                        'boxes' => [
+                            'type' => 'array',
+                            'description' => 'Прямоугольники [x0, y0, x1, y1] в долях 0–1000 от ширины и высоты последнего снимка экрана',
+                            'items' => ['type' => 'array', 'items' => ['type' => 'number']],
+                        ],
+                        'what' => ['type' => 'string', 'description' => 'Что стираем, 1–5 слов по-русски'],
+                    ],
+                    'required' => ['what'],
+                ],
+            ],
+        ],
+        [
+            'type' => 'function',
+            'function' => [
                 'name' => 'select_pages',
                 'description' => 'Выделить страницы: команды страниц (повернуть, удалить, извлечь…) действуют на выделенные, а без выделения — на текущую.',
                 'parameters' => [
@@ -177,6 +199,9 @@ TXT;
    protect.password (окно пароля), protect.remove; export.image, export.text, export.docx (окна экспорта);
    comment.flatten, form.flatten, form.clear; edit.undo, edit.redo.
    Если не знаешь id — find_commands.
+   «Убери строку / подпись / печать / приложение», «сотри», «замажь» — инструмент erase: сразу, одним вызовом, без окон и без redact.*.
+   Есть текст (read_pages его видит) — erase с text; скан — go_to_page, look_at_screen, erase с boxes вокруг всей строки. Потом look_at_screen:
+   если что-то осталось — ещё раз. Команды redact.* (чёрные плашки) — только если просят именно скрыть данные чёрным.
 3. Удаление страниц и снятие защиты — только если пользователь прямо просил; перед удалением назови номера страниц.
 4. После действия коротко скажи, что сделал, и что Ctrl+Z отменяет.
 Правила безопасности:

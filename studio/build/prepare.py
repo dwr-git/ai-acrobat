@@ -184,6 +184,11 @@ if OWN:
 
 # === Фирменная тема внутри редактора ===
 
+# «Стереть со страницы»: инструмент помощника (studio/bridge/page_erase.rs).
+shutil.copyfile(ROOT / 'studio/bridge/page_erase.rs', ROOT / 'crates/ui-egui/src/page_erase.rs')
+edit('crates/ui-egui/src/lib.rs', 'pub use redact_ui::{', 'mod page_erase;\npub use redact_ui::{', 'стереть со страницы: модуль')
+edit('crates/ui-egui/src/control/requests.rs', '        "ui.commands" => Ok(app.commands()),\n', '        "ui.commands" => Ok(app.commands()),\n        "ui.studio.erase" => crate::page_erase::erase(app, ctx, p),\n', 'стереть со страницы: метод')
+
 # Фирменная тема внутри редактора (studio/bridge/dwr_theme.rs, один на все наши программы): тёмная тема получает
 # графитовые поверхности и приглушённый фиолетовый акцент, пока на странице выбрана «Фирменная».
 U = 'crates/ui-egui/src/'
