@@ -503,6 +503,7 @@
 	Clear	Очистить
 	Sanitize	Очистить
 	Mark all	Отметить все
+	Nothing found. If the page is a scan, it is a picture with no text: ask the assistant to erase the line.	Ничего не найдено. Если страница — скан, это картинка без текста: попросите помощника стереть строку.
 	Save changes to “{name}” before closing?	Сохранить изменения в «{name}» перед закрытием?
 	Your changes will be lost if you don't save them.	Если не сохранить, изменения будут потеряны.
 	Password required	Требуется пароль

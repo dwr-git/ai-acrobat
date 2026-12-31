@@ -186,6 +186,8 @@ if OWN:
 
 # «Стереть со страницы»: инструмент помощника (studio/bridge/page_erase.rs).
 shutil.copyfile(ROOT / 'studio/bridge/page_erase.rs', ROOT / 'crates/ui-egui/src/page_erase.rs')
+# «Отметить все» на скане молчала: коротко «Совпадений нет» не заметно и не объясняет, что делать.
+edit('crates/ui-egui/src/tools/redact_ui/dialogs.rs', 'tl!("No matches.").to_string()', 'tl!("Nothing found. If the page is a scan, it is a picture with no text: ask the assistant to erase the line.").to_string()', 'поиск и скрытие: пустой результат')
 # Скан хранится одной картинкой JPEG: вырезать из неё область, а не удалять всю страницу (studio/bridge/jpeg_clear.rs).
 shutil.copyfile(ROOT / 'studio/bridge/jpeg_clear.rs', ROOT / 'crates/redact/src/jpeg_clear.rs')
 edit('crates/redact/src/lib.rs', '\nmod interp;\n', '\nmod interp;\nmod jpeg_clear;\npub use jpeg_clear::images_lost;\n', 'часть скана: модуль')
