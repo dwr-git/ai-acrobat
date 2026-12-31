@@ -71,8 +71,14 @@ pub(crate) fn erase(app: &mut PdfCraftApp, ctx: &egui::Context, p: &Value) -> Re
     pages.sort_unstable();
     pages.dedup();
     edits.push(Edit::ApplyRedactions { pages: Some(pages.clone()) });
+    let lost = pdfcraft_engine::images_lost();
     if !app.apply_edit(ctx, Edit::Batch { label: "Erase".into(), edits }) {
         return Err("Документ не дал изменить страницу: возможно, он защищён от правки".into());
+    }
+    if pdfcraft_engine::images_lost() != lost {
+        // Картинку под областью нельзя вырезать частично, и движок убрал её целиком: возвращаем страницу как было.
+        app.undo(ctx);
+        return Err("Стереть можно только вместе со всей картинкой: у неё особый формат. Страницу я оставил как была".into());
     }
     app.renew_recovery(id);
     Ok(json!({ "erased": count, "pages": pages.iter().map(|p| p + 1).collect::<Vec<_>>() }))

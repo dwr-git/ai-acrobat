@@ -186,6 +186,14 @@ if OWN:
 
 # «Стереть со страницы»: инструмент помощника (studio/bridge/page_erase.rs).
 shutil.copyfile(ROOT / 'studio/bridge/page_erase.rs', ROOT / 'crates/ui-egui/src/page_erase.rs')
+# Скан хранится одной картинкой JPEG: вырезать из неё область, а не удалять всю страницу (studio/bridge/jpeg_clear.rs).
+shutil.copyfile(ROOT / 'studio/bridge/jpeg_clear.rs', ROOT / 'crates/redact/src/jpeg_clear.rs')
+edit('crates/redact/src/lib.rs', '\nmod interp;\n', '\nmod interp;\nmod jpeg_clear;\npub use jpeg_clear::images_lost;\n', 'часть скана: модуль')
+edit('crates/redact/Cargo.toml', 'craft-xml = { workspace = true }\n', 'craft-xml = { workspace = true }\ncraft-jpeg = { workspace = true }\n', 'часть скана: зависимость')
+edit('Cargo.lock', 'name = "pdfcraft-redact"\nversion = "0.23.1"\ndependencies = [\n "aho-corasick",\n', 'name = "pdfcraft-redact"\nversion = "0.23.1"\ndependencies = [\n "aho-corasick",\n "craft-jpeg",\n', 'часть скана: Cargo.lock')
+edit('crates/redact/src/interp.rs', 'match image::clear(doc, s, &gs.ctm, scope.rects, &mut *scope.images) {', 'match crate::jpeg_clear::clear(doc, s, &gs.ctm, scope.rects).map_or_else(|| image::clear(doc, s, &gs.ctm, scope.rects, &mut *scope.images), Ok) {', 'часть скана: вырезание')
+edit('crates/redact/src/interp.rs', '                Err(()) => {\n                    scope.report.images_removed += 1;', '                Err(()) => {\n                    crate::jpeg_clear::note_lost();\n                    scope.report.images_removed += 1;', 'часть скана: счёт удалённых целиком')
+edit('crates/engine/src/lib.rs', 'pub use pdfcraft_redact::redacted_file_name;\n', 'pub use pdfcraft_redact::redacted_file_name;\npub use pdfcraft_redact::images_lost;\n', 'часть скана: счёт для интерфейса')
 edit('crates/ui-egui/src/lib.rs', 'pub use redact_ui::{', 'mod page_erase;\npub use redact_ui::{', 'стереть со страницы: модуль')
 edit('crates/ui-egui/src/control/requests.rs', '        "ui.commands" => Ok(app.commands()),\n', '        "ui.commands" => Ok(app.commands()),\n        "ui.studio.erase" => crate::page_erase::erase(app, ctx, p),\n', 'стереть со страницы: метод')
 
